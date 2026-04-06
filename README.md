@@ -1,4 +1,4 @@
-# AI-Assisted Digital Forensic Image Analysis System
+# Image Analysis System For Cyber Forensic 
 ### Final Year Project — Complete Implementation
 
 ---
