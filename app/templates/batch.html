@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}Batch Analysis{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Batch Image Analysis</h1>
+  <p>Analyze multiple images at once under a single case ID</p>
+</div>
+
+<div class="grid-2">
+  <div class="card">
+    <div class="card-header"><div class="icon">📦</div>Upload Multiple Images</div>
+    <form method="POST" enctype="multipart/form-data" id="batchForm">
+      <div class="form-group">
+        <label class="form-label">Select Images</label>
+        <div class="drop-zone">
+          <input type="file" name="images" multiple accept=".jpg,.jpeg,.png,.bmp,.tiff,.tif" id="batchInput">
+          <span class="drop-icon">📁</span>
+          <h3>Select multiple images</h3>
+          <p>Hold Ctrl/Cmd to select multiple files — Max 50MB each</p>
+        </div>
+        <div id="fileList" style="margin-top:10px;display:flex;flex-direction:column;gap:4px"></div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Investigator Name</label>
+        <input type="text" name="investigator" class="form-input" value="Investigator" placeholder="Your name">
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg" style="width:100%">⚡ Analyze All Images</button>
+    </form>
+  </div>
+
+  <div class="card">
+    <div class="card-header"><div class="icon">ℹ</div>Batch Analysis Notes</div>
+    <div style="display:flex;flex-direction:column;gap:12px;color:var(--text-dim);font-size:0.875rem">
+      <p>• All images are analyzed under one case ID for organized investigation</p>
+      <p>• Analysis runs sequentially — time depends on number and size of images</p>
+      <p>• Each image gets its own ELA visualization, metadata report, and ML score</p>
+      <p>• Individual PDF reports can be downloaded per image from the case view</p>
+      <p>• Recommended: up to 20 images per batch for best performance</p>
+    </div>
+  </div>
+</div>
+
+<div id="loadingOverlay" style="display:none;position:fixed;inset:0;background:rgba(10,14,26,0.9);
+  z-index:999;align-items:center;justify-content:center;flex-direction:column;gap:1rem">
+  <div style="font-size:3rem">⚙</div>
+  <div style="font-size:1.1rem;font-weight:600">Processing batch...</div>
+  <div style="color:var(--text-muted);font-size:0.85rem">This may take a few minutes</div>
+</div>
+
+{% endblock %}
+{% block scripts %}
+<script>
+const batchInput = document.getElementById('batchInput');
+const fileList = document.getElementById('fileList');
+const batchForm = document.getElementById('batchForm');
+const overlay = document.getElementById('loadingOverlay');
+
+batchInput.addEventListener('change', () => {
+  fileList.innerHTML = '';
+  Array.from(batchInput.files).forEach((f, i) => {
+    fileList.innerHTML += `<div style="padding:6px 12px;background:var(--bg-elevated);border-radius:6px;
+      font-size:0.8rem;color:var(--text-dim);display:flex;justify-content:space-between">
+      <span>${i+1}. ${f.name}</span>
+      <span style="color:var(--text-muted)">${(f.size/1024).toFixed(1)} KB</span>
+    </div>`;
+  });
+});
+batchForm.addEventListener('submit', () => { overlay.style.display = 'flex'; });
+</script>
+{% endblock %}

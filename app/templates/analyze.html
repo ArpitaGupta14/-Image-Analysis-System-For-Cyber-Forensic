@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}Analyze Image{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <h1>Image Analysis</h1>
+  <p>Upload an image for full forensic analysis</p>
+</div>
+
+<div class="grid-2">
+  <div>
+    <div class="card">
+      <div class="card-header">
+        <div class="icon">↑</div>
+        Upload Image
+      </div>
+
+      <form method="POST" enctype="multipart/form-data" id="analyzeForm">
+        <div class="form-group">
+          <label class="form-label">Image File *</label>
+          <div class="drop-zone" id="dropZone">
+            <input type="file" name="image" id="imageInput" accept=".jpg,.jpeg,.png,.bmp,.tiff,.tif" required>
+            <span class="drop-icon">🖼</span>
+            <h3>Drop image here or click to browse</h3>
+            <p>Supports JPG, PNG, BMP, TIFF — Max 50MB</p>
+          </div>
+          <div id="preview" style="display:none;margin-top:10px">
+            <div class="image-panel">
+              <img id="previewImg" src="" alt="Preview">
+              <div class="image-panel-label" id="previewLabel">Preview</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="investigator">Investigator Name</label>
+          <input type="text" name="investigator" id="investigator"
+                 class="form-input" placeholder="Enter your name" value="Investigator">
+        </div>
+
+        <div class="form-group">
+          <label class="form-label" for="notes">Case Notes</label>
+          <textarea name="notes" id="notes" class="form-textarea"
+                    placeholder="Add any notes about this investigation..."></textarea>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg" style="width:100%" id="submitBtn">
+          🔬 Run Forensic Analysis
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div style="display:flex;flex-direction:column;gap:1.25rem">
+    <!-- What gets analyzed -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon">📋</div>
+        Analysis Modules
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        {% set modules = [
+          ('🔴', 'Error Level Analysis', 'Detects re-compressed regions indicating editing'),
+          ('📷', 'EXIF Metadata', 'Camera, GPS, timestamps, software used'),
+          ('🔑', 'Hash Verification', 'MD5, SHA-1, SHA-256 for chain of custody'),
+          ('🎯', 'Copy-Move Detection', 'Identifies duplicated regions within the image'),
+          ('📊', 'Noise Analysis', 'Detects inconsistent noise patterns from compositing'),
+          ('🤖', 'ML Scoring', 'AI model assigns 0-100% forgery probability'),
+          ('📄', 'PDF Report', 'Downloadable court-ready forensic report'),
+        ] %}
+        {% for icon, name, desc in modules %}
+        <div style="display:flex;gap:12px;align-items:flex-start">
+          <span style="font-size:1.1rem">{{ icon }}</span>
+          <div>
+            <div style="font-size:0.85rem;font-weight:600;color:var(--text)">{{ name }}</div>
+            <div style="font-size:0.78rem;color:var(--text-muted)">{{ desc }}</div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <!-- Verdict scale -->
+    <div class="card">
+      <div class="card-header">
+        <div class="icon">📏</div>
+        Verdict Scale
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px">
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="badge authentic">AUTHENTIC</span>
+          <span style="font-size:0.82rem;color:var(--text-muted)">Score 0 – 35% — No significant tampering indicators</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="badge suspicious">SUSPICIOUS</span>
+          <span style="font-size:0.82rem;color:var(--text-muted)">Score 36 – 65% — Anomalies detected, review recommended</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <span class="badge forged">FORGED</span>
+          <span style="font-size:0.82rem;color:var(--text-muted)">Score 66 – 100% — Strong evidence of manipulation</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Loading overlay -->
+<div id="loadingOverlay" style="display:none;position:fixed;inset:0;background:rgba(10,14,26,0.92);
+  z-index:999;display:none;align-items:center;justify-content:center;flex-direction:column;gap:1.5rem">
+  <div style="font-size:3rem">🔬</div>
+  <div style="font-size:1.1rem;font-weight:600">Analyzing image...</div>
+  <div style="color:var(--text-muted);font-size:0.875rem" id="loadingStatus">Running ELA analysis...</div>
+  <div style="width:200px;height:4px;background:var(--bg-elevated);border-radius:100px;overflow:hidden">
+    <div id="loadingBar" style="height:100%;width:0%;background:var(--accent);transition:width 0.5s ease;border-radius:100px"></div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const input = document.getElementById('imageInput');
+const preview = document.getElementById('preview');
+const previewImg = document.getElementById('previewImg');
+const previewLabel = document.getElementById('previewLabel');
+const form = document.getElementById('analyzeForm');
+const overlay = document.getElementById('loadingOverlay');
+const bar = document.getElementById('loadingBar');
+const status = document.getElementById('loadingStatus');
+
+input.addEventListener('change', () => {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    previewImg.src = e.target.result;
+    previewLabel.textContent = `${file.name} — ${(file.size/1024).toFixed(1)} KB`;
+    preview.style.display = 'block';
+  };
+  reader.readAsDataURL(file);
+});
+
+const steps = [
+  'Computing image hashes...',
+  'Running Error Level Analysis...',
+  'Extracting EXIF metadata...',
+  'Performing noise analysis...',
+  'Running copy-move detection...',
+  'Computing ML forgery score...',
+  'Finalizing results...'
+];
+
+form.addEventListener('submit', () => {
+  overlay.style.display = 'flex';
+  let i = 0;
+  const interval = setInterval(() => {
+    if (i < steps.length) {
+      status.textContent = steps[i];
+      bar.style.width = ((i+1) / steps.length * 90) + '%';
+      i++;
+    }
+  }, 700);
+});
+</script>
+{% endblock %}

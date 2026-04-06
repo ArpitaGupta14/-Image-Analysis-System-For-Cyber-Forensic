@@ -1,0 +1,64 @@
+{
+  "folders": [
+    {
+      "path": "."
+    }
+  ],
+  "settings": {
+    "python.defaultInterpreterPath": "./venv/Scripts/python.exe",
+    "python.terminal.activateEnvironment": true,
+    "editor.formatOnSave": true,
+    "python.formatting.provider": "autopep8",
+    "files.exclude": {
+      "**/__pycache__": true,
+      "**/*.pyc": true,
+      "**/venv": true,
+      "**/*.db": false
+    },
+    "editor.rulers": [100],
+    "python.linting.enabled": true,
+    "python.linting.pylintEnabled": false,
+    "python.linting.flake8Enabled": true
+  },
+  "launch": {
+    "version": "0.2.0",
+    "configurations": [
+      {
+        "name": "Run Flask App",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder}/run.py",
+        "env": {
+          "FLASK_ENV": "development",
+          "FLASK_DEBUG": "1"
+        },
+        "console": "integratedTerminal",
+        "justMyCode": true
+      },
+      {
+        "name": "Train ML Model",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder}/ml/train.py",
+        "args": ["--dataset", "casia2", "--data_dir", "datasets/CASIA2"],
+        "console": "integratedTerminal"
+      },
+      {
+        "name": "Generate Synthetic Dataset",
+        "type": "python",
+        "request": "launch",
+        "program": "${workspaceFolder}/ml/dataset_setup.py",
+        "args": ["--mode", "synthetic", "--samples", "200"],
+        "console": "integratedTerminal"
+      }
+    ]
+  },
+  "extensions": {
+    "recommendations": [
+      "ms-python.python",
+      "ms-python.flake8",
+      "njpwerner.autodocstring",
+      "christian-kohler.path-intellisense"
+    ]
+  }
+}

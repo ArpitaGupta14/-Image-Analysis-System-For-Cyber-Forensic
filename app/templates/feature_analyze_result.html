@@ -1,0 +1,168 @@
+{% extends "base.html" %}
+{% block title %}Analysis — {{ image.original_filename }}{% endblock %}
+{% block content %}
+{% set score = image.forgery_score or 0 %}
+{% set verdict = image.verdict or 'UNKNOWN' %}
+{% set vc = 'var(--green)' if verdict == 'AUTHENTIC' else ('var(--red)' if verdict == 'FORGED' else 'var(--amber)') %}
+{% set vdim = 'var(--green-dim)' if verdict == 'AUTHENTIC' else ('var(--red-dim)' if verdict == 'FORGED' else 'var(--amber-dim)') %}
+{% set vborder = 'rgba(16,185,129,0.3)' if verdict == 'AUTHENTIC' else ('rgba(239,68,68,0.3)' if verdict == 'FORGED' else 'rgba(245,158,11,0.3)') %}
+
+<div class="container">
+  <div class="breadcrumb">
+    <a href="/">Dashboard</a><span>›</span>
+    <a href="/feature/analyze">Image Analysis</a><span>›</span>
+    <span>{{ image.original_filename[:40] }}{% if image.original_filename|length > 40 %}…{% endif %}</span>
+  </div>
+
+  <!-- ── VERDICT BANNER ── -->
+  <div style="background:{{ vdim }};border:1px solid {{ vborder }};border-radius:var(--radius-lg);
+              padding:1.5rem;margin-bottom:1.5rem;display:flex;
+              align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.25rem">
+    <div>
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">
+        <span style="font-size:1.5rem">{{ '✅' if verdict == 'AUTHENTIC' else ('🚨' if verdict == 'FORGED' else '⚠️') }}</span>
+        <span style="font-size:1.3rem;font-weight:800;color:{{ vc }}">{{ verdict }}</span>
+      </div>
+      <div style="font-size:0.82rem;color:var(--text-2);font-family:var(--mono)">
+        {{ image.original_filename }} &nbsp;·&nbsp;
+        {{ image.image_width }}×{{ image.image_height }}px &nbsp;·&nbsp;
+        {{ "%.1f"|format(image.file_size/1024) if image.file_size else '?' }} KB &nbsp;·&nbsp;
+        {{ image.file_format }}
+      </div>
+    </div>
+    <div style="text-align:center;min-width:120px">
+      <div style="font-size:3rem;font-weight:800;color:{{ vc }};font-family:var(--mono);line-height:1">{{ "%.0f"|format(score) }}%</div>
+      <div style="font-size:0.72rem;color:var(--text-2);margin:4px 0 8px;text-transform:uppercase;letter-spacing:0.06em">Forgery Probability</div>
+      <div class="score-bar-track">
+        <div class="score-bar-fill" style="width:{{ score }}%;background:{{ vc }}"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── TOP ROW: Images + Hashes ── -->
+  <div class="g2" style="margin-bottom:1.25rem">
+
+    <!-- Images -->
+    <div style="display:flex;flex-direction:column;gap:0.75rem">
+      <div class="img-panel">
+        <img src="/img/original/{{ image.id }}" alt="Original">
+        <div class="img-panel-label">Original Image</div>
+      </div>
+      {% if image.ela_image_path %}
+      <div class="img-panel">
+        <img src="/img/ela/{{ image.id }}" alt="ELA">
+        <div class="img-panel-label">ELA — Bright areas = high error level = possible tampering</div>
+      </div>
+      {% endif %}
+    </div>
+
+    <!-- Metadata + ELA stats -->
+    <div style="display:flex;flex-direction:column;gap:0.75rem">
+
+      <!-- ELA Numbers -->
+      <div class="card">
+        <div class="card-header">⚡ Error Level Analysis</div>
+        <div class="card-body">
+          <div class="g3" style="margin-bottom:0.75rem">
+            {% set em = ela.get('mean_ela',0) %}
+            <div style="text-align:center;padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:9px">
+              <div style="font-size:1.4rem;font-weight:700;font-family:var(--mono);color:{% if em > 10 %}var(--red){% elif em > 5 %}var(--amber){% else %}var(--green){% endif %}">{{ "%.2f"|format(em) }}</div>
+              <div style="font-size:0.68rem;color:var(--text-3);margin-top:2px">Mean ELA</div>
+            </div>
+            <div style="text-align:center;padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:9px">
+              <div style="font-size:1.4rem;font-weight:700;font-family:var(--mono);color:var(--text-2)">{{ "%.2f"|format(ela.get('max_ela',0)) }}</div>
+              <div style="font-size:0.68rem;color:var(--text-3);margin-top:2px">Max ELA</div>
+            </div>
+            <div style="text-align:center;padding:0.75rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:9px">
+              <div style="font-size:1.4rem;font-weight:700;font-family:var(--mono);color:var(--text-2)">{{ "%.2f"|format(ela.get('std_ela',0)) }}</div>
+              <div style="font-size:0.68rem;color:var(--text-3);margin-top:2px">Std Dev</div>
+            </div>
+          </div>
+          <div style="font-size:0.75rem;color:var(--text-3);line-height:1.5">
+            {% if em > 10 %}⚠ High ELA — significant regions with abnormal compression artifacts detected.
+            {% elif em > 5 %}⚠ Moderate ELA — some areas show elevated compression differences.
+            {% else %}✓ Low ELA — compression artifacts are uniform across the image.{% endif %}
+          </div>
+        </div>
+      </div>
+
+      <!-- EXIF Metadata -->
+      <div class="card" style="flex:1">
+        <div class="card-header">📋 EXIF Metadata</div>
+        <div style="overflow:hidden">
+          <table class="kv-table">
+            {% for k, v in [
+              ('Camera Make', meta.get('camera_make','—')),
+              ('Camera Model', meta.get('camera_model','—')),
+              ('Software', meta.get('image_software','—')),
+              ('Date Captured', meta.get('datetime_original','—')),
+              ('GPS Location', 'Present ✓' if meta.get('gps_present') else 'Not present'),
+              ('ISO', meta.get('iso','—')|string),
+              ('Focal Length', meta.get('focal_length','—')|string),
+              ('Flash', meta.get('flash_used','—')|string),
+              ('Color Space', meta.get('color_space','—')|string),
+              ('EXIF Present', 'Yes ✓' if meta.get('exif_present') else 'No — stripped'),
+            ] %}
+            <tr>
+              <td>{{ k }}</td>
+              <td style="color:{% if 'stripped' in v|string %}var(--amber){% elif '✓' in v|string %}var(--green){% endif %}">{{ v or '—' }}</td>
+            </tr>
+            {% endfor %}
+          </table>
+          {% if meta.get('editing_software_detected') %}
+          <div style="margin:8px 12px;padding:7px 10px;background:var(--red-dim);border:1px solid rgba(239,68,68,0.25);
+                      border-radius:7px;font-size:0.77rem;color:var(--red)">
+            ⚠ Editing software detected: {{ meta.get('editing_software_name','unknown') }}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── HASHES ── -->
+  <div class="card" style="margin-bottom:1.25rem">
+    <div class="card-header">🔐 Chain of Custody — File Hashes</div>
+    <div class="card-body">
+      <div class="g3">
+        {% for label, val in [('MD5', image.md5_hash), ('SHA-1', image.sha1_hash), ('SHA-256', image.sha256_hash)] %}
+        <div>
+          <div style="font-size:0.7rem;color:var(--text-3);font-weight:600;text-transform:uppercase;letter-spacing:0.06em;margin-bottom:4px">{{ label }}</div>
+          <div style="font-family:var(--mono);font-size:0.68rem;color:var(--text-2);word-break:break-all;
+                      background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:7px;padding:6px 9px">{{ val or '—' }}</div>
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <!-- ── INVESTIGATIVE CONCLUSIONS ── -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header" style="color:var(--accent)">🔎 Investigative Conclusions</div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:0.6rem">
+      {% for c in conclusions %}
+      {% set lc = '#10b981' if c.level == 'clean' else ('#ef4444' if c.level == 'critical' else ('#f59e0b' if c.level == 'warning' else '#3b82f6')) %}
+      <div class="finding" style="border-left-color:{{ lc }}">
+        <div class="finding-head">
+          <span style="font-size:1rem">{{ c.icon }}</span>
+          <span style="background:{{ lc }}22;color:{{ lc }};border:1px solid {{ lc }}33;
+                       border-radius:5px;padding:2px 8px;font-size:0.68rem;font-weight:700">
+            {{ c.level | upper }}
+          </span>
+          <span style="font-size:0.86rem;font-weight:600;color:var(--text)">{{ c.title }}</span>
+        </div>
+        <div class="finding-body">{{ c.detail }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- ── ACTIONS ── -->
+  <div style="display:flex;gap:0.75rem;flex-wrap:wrap;padding-bottom:1rem">
+    <a href="/feature/analyze" class="btn btn-primary">+ New Analysis</a>
+    <a href="/feature/compare" class="btn btn-secondary">⚖️ Compare with PhotoExaminer</a>
+    <a href="/report/{{ image.id }}" class="btn btn-ghost">📄 PDF Report</a>
+    <a href="/" class="btn btn-ghost">← Dashboard</a>
+  </div>
+</div>
+{% endblock %}

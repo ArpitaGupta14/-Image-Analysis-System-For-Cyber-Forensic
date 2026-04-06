@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Case {{ case.case_id }}{% endblock %}
+{% block content %}
+<div class="page-header">
+  <h1>Case: <span style="font-family:var(--mono)">{{ case.case_id }}</span></h1>
+  <p>Investigator: {{ case.investigator_name }} &nbsp;·&nbsp; Opened: {{ case.created_at.strftime('%d %b %Y %H:%M') }}</p>
+</div>
+
+{% if case.notes %}
+<div class="card" style="margin-bottom:1.25rem">
+  <div class="card-header"><div class="icon">📝</div>Case Notes</div>
+  <p style="color:var(--text-dim);font-size:0.9rem">{{ case.notes }}</p>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="icon">🖼</div>
+    Images in this Case ({{ case.images|length }})
+    <a href="/analyze" class="btn btn-ghost btn-sm" style="margin-left:auto">+ Add Image</a>
+  </div>
+  {% if case.images %}
+  <table class="data-table">
+    <thead>
+      <tr>
+        <th>Filename</th><th>Format</th><th>Size</th><th>Verdict</th><th>Score</th><th>Analyzed</th><th></th>
+      </tr>
+    </thead>
+    <tbody>
+    {% for img in case.images %}
+    {% set score = img.forgery_score or 0 %}
+    <tr>
+      <td style="font-size:0.85rem">{{ img.original_filename }}</td>
+      <td style="font-size:0.8rem;color:var(--text-muted)">{{ img.file_format }}</td>
+      <td style="font-size:0.8rem;color:var(--text-muted)">{{ "%.1f"|format((img.file_size or 0)/1024) }} KB</td>
+      <td>
+        <span class="badge {{ img.verdict.lower() if img.verdict else 'pending' }}">
+          {{ img.verdict or 'PENDING' }}
+        </span>
+      </td>
+      <td>
+        <div style="display:flex;align-items:center;gap:8px">
+          <span style="font-family:var(--mono);font-size:0.85rem">{{ "%.1f"|format(score) }}%</span>
+          <div class="score-bar-track" style="width:80px;height:5px">
+            <div class="score-bar-fill {% if score<=35 %}green{% elif score<=65 %}amber{% else %}red{% endif %}"
+                 style="width:{{ score }}%"></div>
+          </div>
+        </div>
+      </td>
+      <td style="font-size:0.78rem;color:var(--text-muted)">{{ img.analyzed_at.strftime('%d %b %H:%M') }}</td>
+      <td style="display:flex;gap:6px">
+        <a href="/result/{{ img.id }}" class="btn btn-ghost btn-sm">View</a>
+        <a href="/report/{{ img.id }}" class="btn btn-ghost btn-sm">PDF</a>
+      </td>
+    </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p style="color:var(--text-muted);text-align:center;padding:2rem">No images in this case yet.</p>
+  {% endif %}
+</div>
+{% endblock %}

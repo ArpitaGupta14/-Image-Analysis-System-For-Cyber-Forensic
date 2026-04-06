@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block title %}PE Report Analysis — ForensicAI{% endblock %}
+{% block content %}
+<div class="{% if result %}container{% else %}container-sm{% endif %}">
+  <div class="breadcrumb"><a href="/">Dashboard</a><span>›</span><span>PE Report Analysis</span></div>
+
+  <div class="page-header">
+    <div class="page-title">📋 PE Report Analysis</div>
+    <div class="page-sub">Upload PhotoExaminer's HTML report to get forensic interpretation of every field</div>
+  </div>
+
+  {% if not result %}
+  <!-- Upload form -->
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.75rem">
+    <form method="POST" action="/feature/pe_report" enctype="multipart/form-data">
+
+      <div class="upload-pair" style="margin-bottom:1.25rem">
+        <!-- Option A -->
+        <div style="border:1px solid var(--border);border-top:3px solid var(--green);border-radius:var(--radius);padding:1.25rem">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:0.5rem">
+            <span style="font-size:1rem">📁</span>
+            <span style="font-weight:600;color:var(--green);font-size:0.88rem">Upload Report File</span>
+          </div>
+          <div style="font-size:0.76rem;color:var(--text-3);margin-bottom:0.75rem;line-height:1.5">
+            Upload <code style="background:rgba(255,255,255,0.06);padding:1px 5px;border-radius:4px;font-size:0.7rem">1.html</code> from:<br>
+            C:\...\PhotoExaminer\Reports\
+          </div>
+          <input type="file" name="pe_report" accept=".html,.htm" class="form-input">
+        </div>
+
+        <!-- Option B -->
+        <div style="border:1px solid var(--border);border-top:3px solid var(--accent);border-radius:var(--radius);padding:1.25rem">
+          <div style="display:flex;align-items:center;gap:7px;margin-bottom:0.5rem">
+            <span style="font-size:1rem">⚡</span>
+            <span style="font-weight:600;color:var(--accent);font-size:0.88rem">Auto-Read</span>
+          </div>
+          <div style="font-size:0.76rem;color:var(--text-3);margin-bottom:0.75rem;line-height:1.5">
+            Automatically reads the latest report from PhotoExaminer's Reports folder on this PC.
+          </div>
+          <label style="display:flex;align-items:center;gap:9px;cursor:pointer;
+                        background:rgba(255,255,255,0.03);border:1px solid var(--border);
+                        border-radius:8px;padding:9px 12px;font-size:0.82rem;color:var(--text-2)">
+            <input type="checkbox" name="auto_read" value="1" style="width:15px;height:15px;accent-color:var(--accent)">
+            Use auto-read (no file upload needed)
+          </label>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-lg btn-full">🔬 Analyze PE Report</button>
+    </form>
+  </div>
+
+  {% else %}
+  <!-- ── RESULTS ── -->
+  {% set risk_color = 'var(--red)' if summary.risk_level == 'High' else ('var(--amber)' if summary.risk_level == 'Medium' else 'var(--green)') %}
+  {% set risk_dim   = 'var(--red-dim)' if summary.risk_level == 'High' else ('var(--amber-dim)' if summary.risk_level == 'Medium' else 'var(--green-dim)') %}
+  {% set risk_bdr   = 'rgba(239,68,68,0.3)' if summary.risk_level == 'High' else ('rgba(245,158,11,0.3)' if summary.risk_level == 'Medium' else 'rgba(16,185,129,0.3)') %}
+
+  <!-- Risk summary banner -->
+  <div style="background:{{ risk_dim }};border:1px solid {{ risk_bdr }};border-radius:var(--radius-lg);
+              padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:1rem">
+      <div>
+        <div style="font-weight:700;font-size:1.05rem;color:var(--text);margin-bottom:3px">
+          {{ tab_file.get('File Name', 'Unknown file') }}
+        </div>
+        <div style="font-size:0.75rem;color:var(--text-2);font-family:var(--mono)">
+          {{ tab_file.get('File Size','') }}{% if tab_file.get('File Modified Date') %} &nbsp;·&nbsp; {{ tab_file.get('File Modified Date') }}{% endif %}
+        </div>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span style="background:{{ risk_color }}22;color:{{ risk_color }};border:1px solid {{ risk_bdr }};
+                     border-radius:8px;padding:6px 16px;font-weight:700;font-size:0.9rem">
+          {{ summary.risk_level }} Risk
+        </span>
+        <a href="/feature/pe_report" class="btn btn-ghost btn-sm">↩ New Report</a>
+      </div>
+    </div>
+    <div style="background:rgba(255,255,255,0.06);border-radius:100px;height:6px;overflow:hidden;margin-bottom:1rem">
+      <div style="width:{{ [summary.risk_score,100]|min }}%;height:100%;background:{{ risk_color }};border-radius:100px"></div>
+    </div>
+    <div class="g4">
+      {% for label, val, col in [('Critical',summary.critical_count,'var(--red)'),('Warnings',summary.warning_count,'var(--amber)'),('Info',summary.info_count,'var(--accent)'),('Total',summary.total_findings,'var(--text-2)')] %}
+      <div style="text-align:center;background:rgba(0,0,0,0.2);border:1px solid rgba(255,255,255,0.08);border-radius:9px;padding:0.65rem">
+        <div style="font-size:1.5rem;font-weight:700;font-family:var(--mono);color:{{ col }}">{{ val }}</div>
+        <div style="font-size:0.7rem;color:var(--text-3);margin-top:2px">{{ label }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Two column: Findings + Raw data -->
+  <div style="display:grid;grid-template-columns:1fr 300px;gap:1.25rem;align-items:start">
+
+    <!-- Findings -->
+    <div>
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;
+                  color:var(--text-3);margin-bottom:0.85rem">
+        Investigative Findings — What Each PE Field Means
+      </div>
+      {% for f in findings %}
+      {% set fc = 'var(--red)' if f.category=='critical' else ('var(--amber)' if f.category=='warning' else 'var(--accent)') %}
+      <div class="finding" style="border-left-color:{{ fc }}">
+        <div class="finding-head">
+          <span style="background:{{ fc }}22;color:{{ fc }};border:1px solid {{ fc }}33;
+                       border-radius:5px;padding:2px 8px;font-size:0.68rem;font-weight:700">{{ f.category|upper }}</span>
+          <span style="font-size:0.85rem;font-weight:600;color:var(--text)">{{ f.title }}</span>
+        </div>
+        <div class="finding-body">
+          <span style="background:var(--accent-dim);color:var(--accent);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-family:var(--mono)">{{ f.field }}</span>
+          <span style="background:rgba(255,255,255,0.04);border-radius:4px;padding:1px 6px;font-size:0.7rem;font-family:var(--mono);margin-left:4px;color:var(--text-3)">{{ f.value }}</span>
+          <div style="margin-top:6px">{{ f.detail }}</div>
+        </div>
+      </div>
+      {% endfor %}
+      {% if not findings %}
+      <div style="text-align:center;padding:2.5rem;color:var(--text-3);font-size:0.85rem">No findings generated.</div>
+      {% endif %}
+      <a href="/feature/compare" class="btn btn-secondary btn-full" style="margin-top:0.5rem">⚖️ Compare with Our Tool</a>
+    </div>
+
+    <!-- Raw PE data -->
+    <div style="position:sticky;top:78px">
+      <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;
+                  color:var(--text-3);margin-bottom:0.85rem">Raw PE Data</div>
+      <div class="card" style="overflow:hidden">
+        <table class="kv-table">
+          {% for section, data, col in [('JPEG',tab_jpeg,'var(--accent)'),('JFIF',tab_jfif,'var(--green)'),('File',tab_file,'var(--amber)')] %}
+          {% if data %}
+          <tr class="kv-section"><td colspan="2" style="color:{{ col }} !important">{{ section }}</td></tr>
+          {% for k,v in data.items() %}
+          <tr>
+            <td>{{ k }}</td>
+            <td>{{ v }}</td>
+          </tr>
+          {% endfor %}
+          {% endif %}
+          {% endfor %}
+        </table>
+      </div>
+      <a href="/feature/pe_report" class="btn btn-ghost btn-full btn-sm" style="margin-top:0.75rem">↩ Analyze Another Report</a>
+    </div>
+  </div>
+
+  {% endif %}
+</div>
+{% endblock %}

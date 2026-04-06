@@ -1,0 +1,246 @@
+{% extends "base.html" %}
+{% block title %}Dashboard — ForensicAI{% endblock %}
+{% block content %}
+
+<!-- HERO -->
+<div style="background:#fff;border-bottom:1px solid var(--border)">
+  <div class="container">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:2rem;flex-wrap:wrap;padding:2rem 0 1.75rem">
+      <div style="flex:1;min-width:240px">
+        <div style="display:inline-flex;align-items:center;gap:7px;background:var(--accent-dim);
+                    border:1px solid rgba(37,99,235,0.2);border-radius:100px;
+                    padding:3px 12px;font-size:0.72rem;font-weight:600;color:var(--accent);margin-bottom:0.85rem">
+          <span style="width:6px;height:6px;border-radius:50%;background:var(--accent);display:inline-block"></span>
+          Digital Forensic Analysis Platform
+        </div>
+        <h1 style="font-size:1.9rem;font-weight:700;letter-spacing:-0.025em;line-height:1.2;
+                   margin-bottom:0.6rem;color:var(--text)">
+          Image Analysis For<br>
+          <span style="background:linear-gradient(135deg,var(--accent),var(--purple));
+                       -webkit-background-clip:text;-webkit-text-fill-color:transparent">
+           Cyber Forensic
+          </span>
+        </h1>
+        <p style="color:var(--text-2);font-size:0.875rem;max-width:440px;line-height:1.65">
+          Detect image tampering, analyze PhotoExaminer reports,
+          compare forensic tools, and identify exactly what was edited.
+        </p>
+      </div>
+      <div style="display:flex;gap:0.65rem;flex-wrap:wrap;flex-shrink:0">
+        <a href="/feature/analyze" class="btn btn-primary btn-lg">Start Analysis</a>
+        <a href="/feature/tamper" class="btn btn-secondary btn-lg">Tamper Detection</a>
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="g4" style="padding-bottom:1.75rem">
+      <div class="stat-tile" style="border-top:3px solid var(--accent)">
+        <div class="stat-label">Images Analyzed</div>
+        <div class="stat-value" style="color:var(--accent)">{{ total_images or 0 }}</div>
+        <div class="stat-sub">Total submissions</div>
+      </div>
+      <div class="stat-tile" style="border-top:3px solid var(--red)">
+        <div class="stat-label">Forgeries Detected</div>
+        <div class="stat-value" style="color:var(--red)">{{ forged_count or 0 }}</div>
+        <div class="stat-sub">High-risk findings</div>
+      </div>
+      <div class="stat-tile" style="border-top:3px solid var(--green)">
+        <div class="stat-label">Analysis Methods</div>
+        <div class="stat-value" style="color:var(--green)">4</div>
+        <div class="stat-sub">ELA · ML · PE · Diff</div>
+      </div>
+      <div class="stat-tile" style="border-top:3px solid var(--purple)">
+        <div class="stat-label">Platform</div>
+        <div class="stat-value" style="color:var(--purple);font-size:1rem;padding-top:6px">PE v1.5</div>
+        <div class="stat-sub">C-DAC + ML Pipeline</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOOLS SECTION -->
+<div class="container">
+  <div style="margin:1.75rem 0 1rem">
+    <div style="font-size:1rem;font-weight:700;color:var(--text);margin-bottom:2px">Forensic Tools</div>
+    <div style="font-size:0.82rem;color:var(--text-3)">Select a tool to begin your investigation</div>
+  </div>
+
+  <div class="g-auto" style="margin-bottom:2rem">
+
+    <!-- Card 1 -->
+    <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);
+                border-top:3px solid var(--accent);box-shadow:var(--shadow);
+                display:flex;flex-direction:column;overflow:hidden;
+                transition:box-shadow 0.2s,transform 0.2s"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow)';this.style.transform=''">
+      <div style="padding:1.25rem 1.25rem 0.75rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+          <div style="width:40px;height:40px;border-radius:9px;background:var(--accent-dim);
+                      display:flex;align-items:center;justify-content:center;font-size:1.2rem">🔍</div>
+          <span class="badge badge-blue">Upload Image</span>
+        </div>
+        <div style="font-weight:700;font-size:0.95rem;color:var(--text);margin-bottom:0.35rem">Image Analysis</div>
+        <div style="font-size:0.82rem;color:var(--text-2);line-height:1.55">
+          Upload any image for complete forensic analysis — ELA, metadata, ML forgery score.
+        </div>
+      </div>
+      <div style="margin:0 1.25rem;padding:0.6rem 0;border-top:1px solid var(--border);
+                  margin-top:0.75rem;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          {% for t in ['ELA','ML Score','EXIF'] %}
+          <span style="background:var(--accent-dim);color:var(--accent);border:1px solid rgba(37,99,235,0.15);
+                       border-radius:4px;padding:1px 7px;font-size:0.68rem;font-weight:600">{{ t }}</span>
+          {% endfor %}
+        </div>
+        <a href="/feature/analyze" style="font-size:0.8rem;font-weight:600;color:var(--accent);
+                                          text-decoration:none;display:flex;align-items:center;gap:4px;white-space:nowrap">
+          See more →
+        </a>
+      </div>
+    </div>
+
+    <!-- Card 2 -->
+    <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);
+                border-top:3px solid var(--green);box-shadow:var(--shadow);
+                display:flex;flex-direction:column;overflow:hidden;
+                transition:box-shadow 0.2s,transform 0.2s"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow)';this.style.transform=''">
+      <div style="padding:1.25rem 1.25rem 0.75rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+          <div style="width:40px;height:40px;border-radius:9px;background:var(--green-dim);
+                      display:flex;align-items:center;justify-content:center;font-size:1.2rem">📋</div>
+          <span class="badge badge-green">PE Report</span>
+        </div>
+        <div style="font-weight:700;font-size:0.95rem;color:var(--text);margin-bottom:0.35rem">PE Report Analysis</div>
+        <div style="font-size:0.82rem;color:var(--text-2);line-height:1.55">
+          Upload PhotoExaminer HTML/PDF report — every field explained with forensic meaning.
+        </div>
+      </div>
+      <div style="margin:0 1.25rem;padding:0.6rem 0;border-top:1px solid var(--border);
+                  margin-top:0.75rem;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          {% for t in ['JPEG','JFIF','File'] %}
+          <span style="background:var(--green-dim);color:var(--green);border:1px solid rgba(5,150,105,0.15);
+                       border-radius:4px;padding:1px 7px;font-size:0.68rem;font-weight:600">{{ t }}</span>
+          {% endfor %}
+        </div>
+        <a href="/feature/pe_report" style="font-size:0.8rem;font-weight:600;color:var(--green);
+                                             text-decoration:none;display:flex;align-items:center;gap:4px;white-space:nowrap">
+          See more →
+        </a>
+      </div>
+    </div>
+
+    <!-- Card 3 -->
+    <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);
+                border-top:3px solid var(--amber);box-shadow:var(--shadow);
+                display:flex;flex-direction:column;overflow:hidden;
+                transition:box-shadow 0.2s,transform 0.2s"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow)';this.style.transform=''">
+      <div style="padding:1.25rem 1.25rem 0.75rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+          <div style="width:40px;height:40px;border-radius:9px;background:var(--amber-dim);
+                      display:flex;align-items:center;justify-content:center;font-size:1.2rem">⚖️</div>
+          <span class="badge badge-amber">Compare</span>
+        </div>
+        <div style="font-weight:700;font-size:0.95rem;color:var(--text);margin-bottom:0.35rem">Tool Comparison</div>
+        <div style="font-size:0.82rem;color:var(--text-2);line-height:1.55">
+          Side-by-side comparison of our tool vs PhotoExaminer — accuracy score and field matching.
+        </div>
+      </div>
+      <div style="margin:0 1.25rem;padding:0.6rem 0;border-top:1px solid var(--border);
+                  margin-top:0.75rem;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          {% for t in ['Accuracy','Fields','Features'] %}
+          <span style="background:var(--amber-dim);color:var(--amber);border:1px solid rgba(217,119,6,0.15);
+                       border-radius:4px;padding:1px 7px;font-size:0.68rem;font-weight:600">{{ t }}</span>
+          {% endfor %}
+        </div>
+        <a href="/feature/compare" style="font-size:0.8rem;font-weight:600;color:var(--amber);
+                                           text-decoration:none;display:flex;align-items:center;gap:4px;white-space:nowrap">
+          See more →
+        </a>
+      </div>
+    </div>
+
+    <!-- Card 4 -->
+    <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius-lg);
+                border-top:3px solid var(--red);box-shadow:var(--shadow);
+                display:flex;flex-direction:column;overflow:hidden;
+                transition:box-shadow 0.2s,transform 0.2s"
+         onmouseover="this.style.boxShadow='var(--shadow-md)';this.style.transform='translateY(-2px)'"
+         onmouseout="this.style.boxShadow='var(--shadow)';this.style.transform=''">
+      <div style="padding:1.25rem 1.25rem 0.75rem">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:0.75rem">
+          <div style="width:40px;height:40px;border-radius:9px;background:var(--red-dim);
+                      display:flex;align-items:center;justify-content:center;font-size:1.2rem">🧬</div>
+          <span class="badge badge-red">Two Images</span>
+        </div>
+        <div style="font-weight:700;font-size:0.95rem;color:var(--text);margin-bottom:0.35rem">Tamper Detection</div>
+        <div style="font-size:0.82rem;color:var(--text-2);line-height:1.55">
+          Upload original + tampered pair — detects exactly what was edited with pixel-level diff.
+        </div>
+      </div>
+      <div style="margin:0 1.25rem;padding:0.6rem 0;border-top:1px solid var(--border);
+                  margin-top:0.75rem;display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;gap:4px;flex-wrap:wrap">
+          {% for t in ['Diff Map','ELA','Copy-Move'] %}
+          <span style="background:var(--red-dim);color:var(--red);border:1px solid rgba(220,38,38,0.15);
+                       border-radius:4px;padding:1px 7px;font-size:0.68rem;font-weight:600">{{ t }}</span>
+          {% endfor %}
+        </div>
+        <a href="/feature/tamper" style="font-size:0.8rem;font-weight:600;color:var(--red);
+                                          text-decoration:none;display:flex;align-items:center;gap:4px;white-space:nowrap">
+          See more →
+        </a>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Recent Analyses -->
+  {% if recent_images %}
+  <div style="margin-bottom:2rem">
+    <div style="font-size:0.88rem;font-weight:700;color:var(--text);margin-bottom:0.85rem;
+                display:flex;align-items:center;gap:8px">
+      Recent Analyses
+      <span style="background:var(--bg);border:1px solid var(--border);border-radius:100px;
+                   padding:1px 8px;font-size:0.72rem;font-weight:500;color:var(--text-3)">{{ recent_images|length }}</span>
+    </div>
+    <div style="background:#fff;border:1px solid var(--border);border-radius:var(--radius);
+                overflow:hidden;box-shadow:var(--shadow)">
+      {% for img in recent_images %}
+      <a href="/feature/analyze/result/{{ img.id }}" style="text-decoration:none;
+         display:flex;align-items:center;gap:12px;padding:0.8rem 1.1rem;
+         border-bottom:{% if not loop.last %}1px solid var(--border){% else %}none{% endif %};
+         transition:background 0.12s"
+         onmouseover="this.style.background='var(--bg)'"
+         onmouseout="this.style.background=''">
+        <div style="width:32px;height:32px;border-radius:7px;background:var(--accent-dim);
+                    border:1px solid rgba(37,99,235,0.15);display:flex;align-items:center;
+                    justify-content:center;font-size:0.9rem;flex-shrink:0">🖼</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:0.84rem;font-weight:500;color:var(--text);
+                      white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ img.original_filename }}</div>
+          <div style="font-size:0.7rem;color:var(--text-3);font-family:var(--mono)">
+            {{ img.image_width }}×{{ img.image_height }}px · {{ img.file_format or 'UNKNOWN' }}
+          </div>
+        </div>
+        {% if img.forgery_score is not none %}
+        {% set sc = img.forgery_score %}
+        <span class="badge {% if sc > 65 %}badge-red{% elif sc > 35 %}badge-amber{% else %}badge-green{% endif %}">
+          {{ "%.0f"|format(sc) }}% — {{ img.verdict }}
+        </span>
+        {% endif %}
+        <span style="color:var(--text-3);font-size:1rem">›</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+</div>
+
+{% endblock %}

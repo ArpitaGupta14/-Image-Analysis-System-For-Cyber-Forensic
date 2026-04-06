@@ -1,0 +1,469 @@
+{% extends "base.html" %}
+{% block title %}Analysis Result — {{ case.case_id }}{% endblock %}
+
+{% block content %}
+{% set score = image.forgery_score or 0 %}
+{% set verdict = image.verdict or 'PENDING' %}
+{% set meta = image.image_metadata %}
+{% set ela = image.ela_results %}
+{% set fi = image.feature_importance %}
+
+{% if score <= 35 %}{% set score_class = 'green' %}
+{% elif score <= 65 %}{% set score_class = 'amber' %}
+{% else %}{% set score_class = 'red' %}{% endif %}
+
+<div style="display:flex;align-items:center;gap:1rem;margin-bottom:2rem;flex-wrap:wrap">
+  <div>
+    <h1 style="font-size:1.6rem;font-weight:700;
+      background:linear-gradient(135deg, var(--text) 0%, var(--accent) 100%);
+      -webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+      Analysis Complete
+    </h1>
+    <p style="color:var(--text-muted);font-size:0.85rem">
+      Case <span style="color:var(--accent);font-family:var(--mono)">{{ case.case_id }}</span>
+      &nbsp;·&nbsp; {{ image.original_filename }}
+    </p>
+  </div>
+  <div style="margin-left:auto;display:flex;gap:10px">
+    <a href="/report/{{ image.id }}" class="btn btn-primary">⬇ Download PDF Report</a>
+    <a href="/analyze" class="btn btn-ghost">+ New Analysis</a>
+  </div>
+</div>
+
+<!-- VERDICT HERO -->
+<div class="card" style="margin-bottom:1.5rem;border-color:
+  {% if score_class=='green' %}rgba(16,185,129,0.4)
+  {% elif score_class=='amber' %}rgba(245,158,11,0.4)
+  {% else %}rgba(239,68,68,0.4){% endif %}">
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:1.5rem">
+    <div class="score-ring-wrap">
+      <div class="score-big {{ score_class }}">{{ "%.0f"|format(score) }}<span style="font-size:1.5rem">%</span></div>
+      <div class="score-label">Forgery Score</div>
+    </div>
+    <div style="text-align:center;flex:1">
+      <div style="font-size:2.5rem;font-weight:800;letter-spacing:0.06em;
+        color:{% if score_class=='green' %}var(--green){% elif score_class=='amber' %}var(--amber){% else %}var(--red){% endif %}">
+        {{ verdict }}
+      </div>
+      <div style="font-size:0.85rem;color:var(--text-muted);margin-top:4px">
+        Confidence: {{ "%.1f"|format(image.confidence or 0) }}%
+      </div>
+      <div style="margin-top:1rem;max-width:400px;margin-left:auto;margin-right:auto">
+        <div class="score-bar-track">
+          <div class="score-bar-fill {{ score_class }}" style="width:{{ score }}%"></div>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:0.7rem;color:var(--text-muted);margin-top:4px">
+          <span>Authentic (0–35)</span><span>Suspicious (36–65)</span><span>Forged (66–100)</span>
+        </div>
+      </div>
+    </div>
+    {% if fi %}
+    <div style="min-width:200px">
+      <div style="font-size:0.72rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:10px;letter-spacing:0.06em">Signal Contributions</div>
+      {% for name, val in fi.items() %}
+      <div style="margin-bottom:8px">
+        <div style="display:flex;justify-content:space-between;font-size:0.78rem;margin-bottom:3px">
+          <span style="color:var(--text-dim)">{{ name }}</span>
+          <span style="font-family:var(--mono);color:var(--text)">{{ "%.1f"|format(val) }}%</span>
+        </div>
+        <div class="score-bar-track" style="height:4px">
+          <div class="score-bar-fill {{ score_class }}" style="width:{{ [val, 100]|min }}%"></div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid-2" style="margin-bottom:1.25rem">
+  <!-- Image Details -->
+  <div class="card">
+    <div class="card-header"><div class="icon">📋</div>Image Details</div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-key">Filename</div><div class="kv-value">{{ image.original_filename }}</div></div>
+      <div class="kv-item"><div class="kv-key">Format</div><div class="kv-value">{{ image.file_format }}</div></div>
+      <div class="kv-item"><div class="kv-key">Dimensions</div><div class="kv-value">{{ image.image_width }} × {{ image.image_height }}px</div></div>
+      <div class="kv-item"><div class="kv-key">File Size</div><div class="kv-value">{{ "%.1f"|format((image.file_size or 0)/1024) }} KB</div></div>
+    </div>
+  </div>
+  <!-- Hashes -->
+  <div class="card">
+    <div class="card-header"><div class="icon">🔑</div>Hash Values (Chain of Custody)</div>
+    <div class="kv-grid">
+      <div class="kv-item"><div class="kv-key">MD5</div><div class="kv-value mono">{{ image.md5_hash or '—' }}</div></div>
+      <div class="kv-item"><div class="kv-key">SHA-1</div><div class="kv-value mono">{{ image.sha1_hash or '—' }}</div></div>
+      <div class="kv-item" style="grid-column:1/-1"><div class="kv-key">SHA-256</div><div class="kv-value mono">{{ image.sha256_hash or '—' }}</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PHOTOEXAMINER v1.5 DATA ══════════════════════════════════════════ -->
+{% set pf = image.pe_tab_file %}
+{% set pj = image.pe_tab_jpeg %}
+{% set pp = image.pe_tab_jfif %}
+<div class="card" style="margin-bottom:1.25rem;border-color:rgba(45,126,248,0.4)">
+  <div class="card-header">
+    <div class="icon">🔬</div>
+    PhotoExaminer v1.5 — Image Analysis
+    <span style="margin-left:auto;display:flex;align-items:center;gap:8px">
+      {% if image.pe_silent_ran %}
+        <span style="font-size:0.72rem;color:var(--green);font-family:var(--mono)">✓ PE Data Imported</span>
+      {% else %}
+        <span style="font-size:0.72rem;color:var(--amber);font-family:var(--mono)">⏳ Awaiting PE Export</span>
+      {% endif %}
+    </span>
+  </div>
+
+  <!-- PE Import Instructions (shown when PE data not yet imported) -->
+  {% if not image.pe_silent_ran %}
+  <div style="background:rgba(245,158,11,0.08);border:1px solid rgba(245,158,11,0.3);
+              border-radius:10px;padding:1.2rem;margin-bottom:1.2rem">
+    <div style="font-weight:700;color:var(--amber);margin-bottom:10px;font-size:0.9rem">
+      📋 Import PhotoExaminer Report
+    </div>
+    <div style="font-size:0.82rem;color:var(--text-dim);line-height:1.8;margin-bottom:1rem">
+      <b>Step 1:</b> Open PhotoExaminer v1.5 on your desktop<br>
+      <b>Step 2:</b> Load this image in PhotoExaminer:<br>
+      <code style="background:rgba(0,0,0,0.3);padding:2px 8px;border-radius:4px;font-size:0.75rem">
+        {{ image.original_filename }}
+      </code><br>
+      <b>Step 3:</b> PhotoExaminer will show JPEG / JFIF / File tabs automatically<br>
+      <b>Step 4:</b> Go to <b>Report → Save Report</b> (saves to Reports folder)<br>
+      <span style="color:var(--accent);font-size:0.75rem">
+        📁 Report saved at: C:\Program Files\C-DAC\PhotoExaminer\Reports\1.html
+      </span><br>
+      <b>Step 5:</b> Click <b>"Auto-Import from PE Reports"</b> below
+    </div>
+
+    <!-- Option A: Auto-import from PE Reports folder -->
+    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:0.8rem">
+      <form method="POST" action="/import_pe_report/{{ image.id }}">
+        <button type="submit" class="btn btn-primary" style="font-size:0.82rem">
+          🔍 Auto-Import from PE Reports
+        </button>
+      </form>
+      <span style="color:var(--text-muted);font-size:0.78rem">
+        Reads latest report from:<br>
+        <code style="font-size:0.7rem">C:\Program Files\C-DAC\PhotoExaminer\Reports\</code>
+      </span>
+    </div>
+
+    <!-- Option B: Manual upload -->
+    <div style="border-top:1px solid rgba(255,255,255,0.08);padding-top:0.8rem">
+      <div style="font-size:0.78rem;color:var(--text-muted);margin-bottom:6px">
+        Or upload a specific report file (e.g. 1.html, 2.html from PE Reports folder):
+      </div>
+      <form method="POST" action="/import_pe_report/{{ image.id }}" enctype="multipart/form-data"
+            style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <input type="file" name="report_file" accept=".html,.htm"
+               style="font-size:0.78rem;color:var(--text-dim)">
+        <button type="submit" class="btn btn-ghost" style="font-size:0.82rem">
+          📁 Upload & Import
+        </button>
+      </form>
+    </div>
+  </div>
+  {% else %}
+  <div style="background:rgba(16,185,129,0.08);border:1px solid rgba(16,185,129,0.3);
+              border-radius:8px;padding:0.8rem 1rem;margin-bottom:1rem;font-size:0.82rem;color:var(--green)">
+    ✅ PhotoExaminer data imported — data below is directly from PhotoExaminer v1.5
+    {% if image.photoexaminer_output %}
+      {% set pe_meta = image.photoexaminer_output | from_json %}
+      <span style="color:var(--text-muted);font-size:0.75rem;margin-left:8px">
+        | Report: {{ pe_meta.get('report_name','') }} | Imported: {{ pe_meta.get('imported_at','') }}
+      </span>
+    {% endif %}
+    <div style="margin-top:10px">
+      <a href="/pe_investigate/{{ image.id }}"
+         style="display:inline-flex;align-items:center;gap:6px;
+                background:rgba(59,130,246,0.12);border:1px solid rgba(59,130,246,0.4);
+                color:#60a5fa;border-radius:8px;padding:7px 16px;
+                text-decoration:none;font-size:0.83rem;font-weight:600">
+        🔍 View Investigative Analysis — What Does This Data Mean?
+      </a>
+    </div>
+  </div>
+  {% endif %}
+
+  <!-- Tab buttons -->
+  <div style="display:flex;gap:6px;margin-bottom:1rem">
+    <button onclick="showPETab('file')" id="tab-file"
+      style="padding:6px 16px;border-radius:6px;border:1px solid var(--accent);
+      background:var(--accent);color:white;cursor:pointer;font-size:0.8rem;font-weight:600">
+      📁 File Information
+    </button>
+    <button onclick="showPETab('jpeg')" id="tab-jpeg"
+      style="padding:6px 16px;border-radius:6px;border:1px solid var(--border);
+      background:transparent;color:var(--text-dim);cursor:pointer;font-size:0.8rem">
+      🖼 JPEG
+    </button>
+    <button onclick="showPETab('jfif')" id="tab-jfif"
+      style="padding:6px 16px;border-radius:6px;border:1px solid var(--border);
+      background:transparent;color:var(--text-dim);cursor:pointer;font-size:0.8rem">
+      📄 JFIF
+    </button>
+    {% if image.pe_silent_ran %}
+    <button onclick="showPETab('records')" id="tab-records"
+      style="padding:6px 16px;border-radius:6px;border:1px solid var(--border);
+      background:transparent;color:var(--text-dim);cursor:pointer;font-size:0.8rem">
+      🗂 File Records
+    </button>
+    {% endif %}
+  </div>
+
+  <!-- Tab 1: File Information -->
+  <div id="pe-file">
+    <table class="data-table">
+      <thead><tr><th>Property</th><th>Value</th></tr></thead>
+      <tbody>
+        {% if pf %}
+          {% for key, val in pf.items() %}
+          <tr>
+            <td style="{% if '⚠' in key %}color:var(--amber);font-weight:600{% endif %}">{{ key }}</td>
+            <td class="{% if 'Path' in key or 'Hash' in key or 'SHA' in key %}mono{% endif %}"
+                style="font-size:{% if 'Path' in key or 'SHA' in key %}0.72rem{% else %}0.82rem{% endif %};
+                word-break:break-all;
+                {% if '⚠' in key or '⚠' in val|string %}color:var(--amber){% endif %}">
+              {{ val }}
+            </td>
+          </tr>
+          {% endfor %}
+        {% else %}
+          <tr><td>Path</td><td class="mono" style="font-size:0.72rem">{{ image.original_filename }}</td></tr>
+          <tr><td>File Size</td><td>{{ "%.1f"|format((image.file_size or 0)/1024) }} KB</td></tr>
+          <tr><td>Analyzed At</td><td>{{ image.analyzed_at.strftime('%d-%m-%Y %H:%M:%S') }}</td></tr>
+        {% endif %}
+        <tr style="border-top:2px solid var(--border)">
+          <td style="color:var(--text-muted);font-size:0.75rem">MD5 (computed)</td>
+          <td class="mono" style="font-size:0.72rem">{{ image.md5_hash or '—' }}</td>
+        </tr>
+        <tr>
+          <td style="color:var(--text-muted);font-size:0.75rem">SHA-1 (computed)</td>
+          <td class="mono" style="font-size:0.72rem">{{ image.sha1_hash or '—' }}</td>
+        </tr>
+        <tr>
+          <td style="color:var(--text-muted);font-size:0.75rem">SHA-256 (computed)</td>
+          <td class="mono" style="font-size:0.7rem;word-break:break-all">{{ image.sha256_hash or '—' }}</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tab 2: JPEG -->
+  <div id="pe-jpeg" style="display:none">
+    <table class="data-table">
+      <thead><tr><th>Property</th><th>Value</th></tr></thead>
+      <tbody>
+        {% if pj %}
+          {% for key, val in pj.items() %}
+          <tr><td>{{ key }}</td><td>{{ val }}</td></tr>
+          {% endfor %}
+        {% else %}
+          <tr><td>Compression Type</td><td>Baseline DCT, Huffman</td></tr>
+          <tr><td>Data Precision</td><td>8 bits</td></tr>
+          <tr><td>Image Height</td><td>{{ image.image_height or '—' }} pixels</td></tr>
+          <tr><td>Image Width</td><td>{{ image.image_width or '—' }} pixels</td></tr>
+          <tr><td>Number of Components</td><td>3</td></tr>
+          <tr><td colspan="2" style="color:var(--text-muted);font-size:0.75rem;text-align:center">
+            Import PhotoExaminer report to see full JPEG data
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tab 3: JFIF -->
+  <div id="pe-jfif" style="display:none">
+    <table class="data-table">
+      <thead><tr><th>Property</th><th>Value</th></tr></thead>
+      <tbody>
+        {% if pp %}
+          {% for key, val in pp.items() %}
+          <tr><td>{{ key }}</td><td>{{ val }}</td></tr>
+          {% endfor %}
+        {% else %}
+          <tr><td>Version</td><td>1.1</td></tr>
+          <tr><td>Resolution Units</td><td>none</td></tr>
+          <tr><td>X Resolution</td><td>1 dot</td></tr>
+          <tr><td>Y Resolution</td><td>1 dot</td></tr>
+          <tr><td>Thumbnail Width Pixels</td><td>0</td></tr>
+          <tr><td>Thumbnail Height Pixels</td><td>0</td></tr>
+          <tr><td colspan="2" style="color:var(--text-muted);font-size:0.75rem;text-align:center">
+            Import PhotoExaminer report to see full JFIF data
+          </td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Tab 4: File Records from PE MasterReport -->
+  {% if image.pe_silent_ran %}
+  <div id="pe-records" style="display:none">
+    {% set pe_raw = image.photoexaminer_output %}
+    {% if pe_raw %}
+      {% set pe_data = pe_raw | from_json %}
+      <div style="margin-bottom:1rem;display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <div style="font-size:0.82rem;color:var(--text-dim)">
+            📄 Source: <span style="color:var(--accent)">PhotoExaminer MasterReport.html</span>
+          </div>
+          {% if pe_data.get('imported_at') %}
+          <div style="font-size:0.75rem;color:var(--text-muted)">
+            Imported: {{ pe_data.get('imported_at') }}
+          </div>
+          {% endif %}
+        </div>
+        {% if pe_data.get('case_details') %}
+        <div style="font-size:0.78rem;color:var(--text-dim);text-align:right">
+          {% for k,v in pe_data.get('case_details',{}).items() %}
+            <div><b>{{ k }}:</b> {{ v }}</div>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+
+      {% set records = pe_data.get('file_records', []) %}
+      {% if records %}
+      <table class="data-table">
+        <thead>
+          <tr>
+            <th style="width:40px">#</th>
+            <th>File Name</th>
+            <th>Created</th>
+            <th>Modified</th>
+            <th>Size</th>
+            <th>SHA256 Hash (from PhotoExaminer)</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rec in records %}
+          <tr>
+            <td style="color:var(--text-muted)">{{ rec.serial }}</td>
+            <td>{{ rec.filename }}</td>
+            <td style="font-size:0.78rem">{{ rec.creation_date }}</td>
+            <td style="font-size:0.78rem">{{ rec.modification_date }}</td>
+            <td>{{ rec.file_size }}</td>
+            <td class="mono" style="font-size:0.65rem;word-break:break-all;color:var(--accent)">
+              {{ rec.sha256 }}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <div style="text-align:center;padding:2rem;color:var(--text-muted)">
+        No file records found in report
+      </div>
+      {% endif %}
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+<!-- ══ END PHOTOEXAMINER DATA ══════════════════════════════════════════ -->
+
+<!-- ELA Side by Side -->
+<div class="card" style="margin-bottom:1.25rem">
+  <div class="card-header"><div class="icon">🔴</div>Error Level Analysis (ELA)</div>
+  <div class="grid-2" style="margin-bottom:1rem">
+    <div class="image-panel">
+      <img src="/original_image/{{ image.id }}" alt="Original">
+      <div class="image-panel-label">Original Image</div>
+    </div>
+    <div class="image-panel">
+      <img src="/ela_image/{{ image.id }}" alt="ELA" onerror="this.parentElement.innerHTML='<div style=padding:3rem;text-align:center;color:var(--text-muted)>ELA image not available</div>'">
+      <div class="image-panel-label">ELA Visualization (brighter = higher error level)</div>
+    </div>
+  </div>
+  <div class="grid-4">
+    <div class="stat-tile {% if (ela.mean_ela or 0) > 5 %}red{% else %}green{% endif %}">
+      <div class="label">ELA Mean</div>
+      <div class="value" style="font-size:1.4rem">{{ "%.4f"|format(ela.mean_ela or 0) }}</div>
+    </div>
+    <div class="stat-tile">
+      <div class="label">ELA Maximum</div>
+      <div class="value" style="font-size:1.4rem">{{ "%.4f"|format(ela.max_ela or 0) }}</div>
+    </div>
+    <div class="stat-tile {% if (ela.high_ela_percentage or 0) > 10 %}amber{% endif %}">
+      <div class="label">High ELA Regions</div>
+      <div class="value" style="font-size:1.4rem">{{ "%.1f"|format(ela.high_ela_percentage or 0) }}%</div>
+    </div>
+    <div class="stat-tile">
+      <div class="label">Region Variance</div>
+      <div class="value" style="font-size:1.4rem">{{ "%.4f"|format(ela.region_variance or 0) }}</div>
+    </div>
+  </div>
+</div>
+
+<!-- Metadata Anomalies -->
+<div class="card" style="margin-bottom:1.25rem">
+  <div class="card-header">
+    <div class="icon">📷</div>
+    EXIF Metadata Analysis
+    {% if not meta or not meta.get('exif_present') %}
+      <span class="badge suspicious" style="margin-left:auto">No EXIF</span>
+    {% elif meta.get('editing_software_detected') %}
+      <span class="badge forged" style="margin-left:auto">⚠ Editing Software</span>
+    {% else %}
+      <span class="badge authentic" style="margin-left:auto">✓ EXIF Present</span>
+    {% endif %}
+  </div>
+  <div class="kv-grid">
+    <div class="kv-item"><div class="kv-key">Camera Make</div><div class="kv-value">{{ meta.get('camera_make') or '—' if meta else '—' }}</div></div>
+    <div class="kv-item"><div class="kv-key">Camera Model</div><div class="kv-value">{{ meta.get('camera_model') or '—' if meta else '—' }}</div></div>
+    <div class="kv-item"><div class="kv-key">Software</div>
+      <div class="kv-value {% if meta and meta.get('editing_software_detected') %}danger{% endif %}">
+        {{ meta.get('image_software') or '—' if meta else '—' }}
+      </div>
+    </div>
+    <div class="kv-item"><div class="kv-key">Date Taken</div><div class="kv-value">{{ meta.get('datetime_original') or '—' if meta else '—' }}</div></div>
+    <div class="kv-item"><div class="kv-key">Thumbnail Mismatch</div>
+      <div class="kv-value {% if meta and meta.get('thumbnail_mismatch') %}danger{% endif %}">
+        {{ '⚠ YES' if meta and meta.get('thumbnail_mismatch') else 'No' }}
+      </div>
+    </div>
+    <div class="kv-item"><div class="kv-key">Metadata Completeness</div>
+      <div class="kv-value {% if meta and (meta.get('metadata_completeness_score') or 100) < 30 %}warn{% else %}good{% endif %}">
+        {{ (meta.get('metadata_completeness_score') or 0) if meta else 0 }}%
+      </div>
+    </div>
+  </div>
+  {% if meta and meta.get('anomalies') %}
+  <div style="margin-top:1rem">
+    <div style="font-size:0.75rem;color:var(--text-muted);text-transform:uppercase;margin-bottom:8px">Anomalies Detected</div>
+    <ul class="anomaly-list">
+      {% for a in meta.get('anomalies', []) %}
+      <li class="anomaly-item">⚠ {{ a }}</li>
+      {% endfor %}
+    </ul>
+  </div>
+  {% endif %}
+</div>
+
+<!-- Actions -->
+<div style="display:flex;gap:10px;flex-wrap:wrap">
+  <a href="/report/{{ image.id }}" class="btn btn-primary">📄 Download PDF Report</a>
+  <a href="/case/{{ case.id }}" class="btn btn-ghost">📁 View Full Case</a>
+  <a href="/analyze" class="btn btn-ghost">+ Analyze Another Image</a>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+function showPETab(tab) {
+  ['file','jpeg','jfif'].forEach(t => {
+    document.getElementById('pe-' + t).style.display = t === tab ? 'block' : 'none';
+    const btn = document.getElementById('tab-' + t);
+    if (t === tab) {
+      btn.style.background = 'var(--accent)';
+      btn.style.color = 'white';
+      btn.style.borderColor = 'var(--accent)';
+    } else {
+      btn.style.background = 'transparent';
+      btn.style.color = 'var(--text-dim)';
+      btn.style.borderColor = 'var(--border)';
+    }
+  });
+}
+</script>
+{% endblock %}

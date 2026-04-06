@@ -1,0 +1,194 @@
+{% extends "base.html" %}
+{% block title %}Tamper Detection — ForensicAI{% endblock %}
+{% block content %}
+<div class="{% if result %}container{% else %}container-sm{% endif %}">
+  <div class="breadcrumb"><a href="/">Dashboard</a><span>›</span><span>Tamper Detection</span></div>
+
+  <div class="page-header">
+    <div class="page-title">🧬 Tamper Detection</div>
+    <div class="page-sub">Upload original + tampered image pair to detect exactly what was edited</div>
+  </div>
+
+  {% if not result %}
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.75rem;margin-bottom:1.5rem">
+    <form method="POST" action="/feature/tamper" enctype="multipart/form-data" id="tamper-form">
+      <div class="upload-pair" style="margin-bottom:1.25rem">
+        <div style="border:1px solid var(--border);border-top:3px solid var(--green);border-radius:var(--radius);padding:1.25rem">
+          <div style="font-weight:600;color:var(--green);margin-bottom:0.4rem;font-size:0.88rem">✅ Original Image</div>
+          <div style="font-size:0.75rem;color:var(--text-3);margin-bottom:0.75rem">The authentic, untampered original</div>
+          <div class="drop-zone" style="padding:1.25rem" onclick="document.getElementById('orig-inp').click()">
+            <input type="file" name="original" id="orig-inp" accept="image/*" required style="display:none" onchange="previewFile(this,'orig-prev','orig-lbl')">
+            <span style="font-size:1.5rem" id="orig-lbl">🖼</span>
+            <div style="font-size:0.82rem;color:var(--text-3);margin-top:4px" id="orig-prev">Click to select</div>
+          </div>
+        </div>
+        <div style="border:1px solid var(--border);border-top:3px solid var(--red);border-radius:var(--radius);padding:1.25rem">
+          <div style="font-weight:600;color:var(--red);margin-bottom:0.4rem;font-size:0.88rem">🔴 Tampered Image</div>
+          <div style="font-size:0.75rem;color:var(--text-3);margin-bottom:0.75rem">The suspected edited version</div>
+          <div class="drop-zone" style="padding:1.25rem" onclick="document.getElementById('tamp-inp').click()">
+            <input type="file" name="tampered" id="tamp-inp" accept="image/*" required style="display:none" onchange="previewFile(this,'tamp-prev','tamp-lbl')">
+            <span style="font-size:1.5rem" id="tamp-lbl">🖼</span>
+            <div style="font-size:0.82rem;color:var(--text-3);margin-top:4px" id="tamp-prev">Click to select</div>
+          </div>
+        </div>
+      </div>
+      <button type="submit" class="btn btn-primary btn-lg btn-full" id="detect-btn">🧬 Detect Tampering</button>
+    </form>
+  </div>
+
+  <!-- Detection capabilities -->
+  <div style="background:var(--card);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1.25rem">
+    <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-3);margin-bottom:0.85rem">What this detects</div>
+    <div class="g2" style="gap:0.6rem">
+      {% for icon, title, desc in [
+        ('📐','Resize / Crop','Dimension or aspect ratio changes between images'),
+        ('⚡','ELA Comparison','Compression artifact differences at tampered boundaries'),
+        ('🔄','Copy-Move','Regions duplicated and pasted within the image'),
+        ('☀️','Brightness Change','Global exposure adjustment to hide or reveal content'),
+        ('🎨','Contrast Adjustment','Contrast changes used to obscure editing artifacts'),
+        ('🖥️','Editing Software','Software signature added to EXIF after capture'),
+        ('🕐','Timestamp Change','EXIF datetime modified to conceal editing time'),
+        ('🔴','Pixel Difference','Percentage and severity of changed pixels'),
+      ] %}
+      <div style="display:flex;gap:9px;align-items:flex-start;padding:0.65rem;
+                  background:rgba(255,255,255,0.02);border:1px solid var(--border);border-radius:8px">
+        <span style="font-size:1rem;flex-shrink:0">{{ icon }}</span>
+        <div>
+          <div style="font-size:0.81rem;font-weight:600;color:var(--text);margin-bottom:1px">{{ title }}</div>
+          <div style="font-size:0.72rem;color:var(--text-3);line-height:1.4">{{ desc }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  {% else %}
+  <!-- ── RESULTS ── -->
+  {% set crit_count = result.findings | selectattr('level','equalto','critical') | list | length %}
+  {% set has_tamper = result.edit_types | length > 0 and result.edit_types[0] != 'No significant editing detected' %}
+  {% set bc = 'var(--red)' if crit_count > 0 else ('var(--amber)' if has_tamper else 'var(--green)') %}
+  {% set bdim = 'var(--red-dim)' if crit_count > 0 else ('var(--amber-dim)' if has_tamper else 'var(--green-dim)') %}
+  {% set bbdr = 'rgba(239,68,68,0.3)' if crit_count > 0 else ('rgba(245,158,11,0.3)' if has_tamper else 'rgba(16,185,129,0.3)') %}
+
+  <!-- Banner -->
+  <div style="background:{{ bdim }};border:1px solid {{ bbdr }};border-radius:var(--radius-lg);
+              padding:1.25rem 1.5rem;margin-bottom:1.5rem">
+    <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:1rem;margin-bottom:0.85rem">
+      <div>
+        <div style="font-size:1.1rem;font-weight:700;color:{{ bc }};margin-bottom:4px">
+          {% if not has_tamper %}✅ No Significant Tampering Detected
+          {% else %}🔴 Tampering Detected{% endif %}
+        </div>
+        <div style="font-size:0.82rem;color:var(--text-2)">{{ result.summary }}</div>
+      </div>
+      <div style="text-align:right;font-size:0.75rem;color:var(--text-3)">
+        <div>Original: <span style="color:var(--green);font-family:var(--mono)">{{ result.orig_name }}</span> ({{ result.orig_dims }})</div>
+        <div style="margin-top:3px">Tampered: <span style="color:var(--red);font-family:var(--mono)">{{ result.tamp_name }}</span> ({{ result.tamp_dims }})</div>
+      </div>
+    </div>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">
+      {% for et in result.edit_types %}
+      <span style="background:{{ bc }}22;color:{{ bc }};border:1px solid {{ bbdr }};
+                   border-radius:5px;padding:3px 10px;font-size:0.75rem;font-weight:600">{{ et }}</span>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="g4" style="margin-bottom:1.25rem">
+    {% set cp = result.changed_pixels_pct %}
+    <div class="stat-tile">
+      <div class="stat-label">Pixels Changed</div>
+      <div class="stat-value" style="font-size:1.6rem;color:{% if cp > 20 %}var(--red){% elif cp > 5 %}var(--amber){% else %}var(--green){% endif %}">{{ cp }}%</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Diff Score</div>
+      <div class="stat-value" style="font-size:1.6rem;color:var(--text-2)">{{ result.diff_score }}</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">ELA Delta</div>
+      <div class="stat-value" style="font-size:1.6rem;color:{% if result.ela_delta > 3 %}var(--red){% elif result.ela_delta > 0 %}var(--amber){% else %}var(--green){% endif %}">{{ '+' if result.ela_delta > 0 else '' }}{{ result.ela_delta }}</div>
+    </div>
+    <div class="stat-tile">
+      <div class="stat-label">Max Pixel Δ</div>
+      <div class="stat-value" style="font-size:1.6rem;color:var(--text-2)">{{ result.max_pixel_diff }}</div>
+    </div>
+  </div>
+
+  <!-- Image comparison 3-up -->
+  <div class="g3" style="margin-bottom:1.25rem">
+    <div class="img-panel">
+      <img src="/img/upload/{{ result.orig_stored }}" alt="Original">
+      <div class="img-panel-label">✅ Original · ELA mean: {{ result.orig_ela_mean }}</div>
+    </div>
+    <div class="img-panel">
+      <img src="/img/upload/{{ result.tamp_stored }}" alt="Tampered">
+      <div class="img-panel-label">🔴 Tampered · ELA mean: {{ result.tamp_ela_mean }}</div>
+    </div>
+    {% if result.diff_image_stored %}
+    <div class="img-panel">
+      <img src="/img/ela_file/{{ result.diff_image_stored }}" alt="Diff Map">
+      <div class="img-panel-label">🟡 Difference Map · Bright = changed (×5)</div>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- ELA comparison -->
+  {% if result.orig_ela_stored or result.tamp_ela_stored %}
+  <div class="g2" style="margin-bottom:1.25rem">
+    {% if result.orig_ela_stored %}
+    <div class="img-panel">
+      <img src="/img/ela_file/{{ result.orig_ela_stored }}" alt="ELA Original">
+      <div class="img-panel-label">ELA — Original</div>
+    </div>
+    {% endif %}
+    {% if result.tamp_ela_stored %}
+    <div class="img-panel">
+      <img src="/img/ela_file/{{ result.tamp_ela_stored }}" alt="ELA Tampered">
+      <div class="img-panel-label">ELA — Tampered (higher = more edited)</div>
+    </div>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  <!-- Detailed findings -->
+  <div class="card" style="margin-bottom:1.5rem">
+    <div class="card-header" style="color:var(--accent)">🔎 Detailed Findings</div>
+    <div class="card-body" style="display:flex;flex-direction:column;gap:0.6rem">
+      {% for f in result.findings %}
+      {% set fc = 'var(--red)' if f.level=='critical' else ('var(--amber)' if f.level=='warning' else ('var(--accent)' if f.level=='info' else 'var(--green)')) %}
+      <div class="finding" style="border-left-color:{{ fc }}">
+        <div class="finding-head">
+          <span style="font-size:1rem">{{ f.icon }}</span>
+          <span style="background:{{ fc }}22;color:{{ fc }};border:1px solid {{ fc }}33;
+                       border-radius:5px;padding:2px 8px;font-size:0.68rem;font-weight:700">{{ f.level|upper }}</span>
+          <span style="font-size:0.86rem;font-weight:600;color:var(--text)">{{ f.title }}</span>
+        </div>
+        <div class="finding-body">{{ f.detail }}</div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <div style="display:flex;gap:0.75rem;flex-wrap:wrap">
+    <a href="/feature/tamper" class="btn btn-primary">+ Compare New Pair</a>
+    <a href="/" class="btn btn-ghost">← Dashboard</a>
+  </div>
+  {% endif %}
+</div>
+
+{% block scripts %}
+<script>
+function previewFile(input, prevId, lblId) {
+  if (!input.files || !input.files[0]) return;
+  const f = input.files[0];
+  document.getElementById(lblId).textContent = '✅';
+  document.getElementById(prevId).textContent = f.name + ' · ' + (f.size/1024).toFixed(1) + ' KB';
+}
+document.getElementById('tamper-form') && document.getElementById('tamper-form').addEventListener('submit', () => {
+  const btn = document.getElementById('detect-btn');
+  if(btn) { btn.textContent = 'Analyzing...'; btn.disabled = true; }
+});
+</script>
+{% endblock %}
+{% endblock %}

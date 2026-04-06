@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+{% block title %}PE Investigation — {{ image.original_filename }}{% endblock %}
+
+{% block content %}
+<style>
+.inv-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  margin-bottom: 1rem;
+  overflow: hidden;
+}
+.inv-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.85rem 1.2rem;
+  font-weight: 600;
+  font-size: 0.88rem;
+  border-bottom: 1px solid var(--border);
+}
+.inv-body { padding: 1rem 1.2rem; }
+
+.badge-critical { background: rgba(220,38,38,0.15); color: #f87171; border: 1px solid rgba(220,38,38,0.3); border-radius: 5px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; }
+.badge-warning  { background: rgba(245,158,11,0.15); color: #fbbf24; border: 1px solid rgba(245,158,11,0.3); border-radius: 5px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; }
+.badge-info     { background: rgba(59,130,246,0.15); color: #60a5fa; border: 1px solid rgba(59,130,246,0.3); border-radius: 5px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; }
+.badge-clean    { background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3); border-radius: 5px; padding: 2px 9px; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.5px; }
+
+.finding-row {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  margin-bottom: 0.75rem;
+  overflow: hidden;
+}
+.finding-row-critical { border-left: 4px solid #ef4444; }
+.finding-row-warning  { border-left: 4px solid #f59e0b; }
+.finding-row-info     { border-left: 4px solid #3b82f6; }
+.finding-row-clean    { border-left: 4px solid #10b981; }
+
+.finding-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.7rem 1rem;
+  background: var(--card-bg);
+}
+.finding-detail {
+  padding: 0.7rem 1rem 0.85rem;
+  font-size: 0.83rem;
+  color: var(--text-dim);
+  line-height: 1.65;
+  background: rgba(0,0,0,0.08);
+  border-top: 1px solid var(--border);
+}
+.finding-field {
+  display: inline-block;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--accent);
+  margin-bottom: 6px;
+}
+.finding-value {
+  display: inline-block;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  padding: 1px 7px;
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-left: 4px;
+  margin-bottom: 6px;
+}
+
+.risk-bar-track {
+  background: rgba(255,255,255,0.08);
+  border-radius: 6px;
+  height: 10px;
+  overflow: hidden;
+  margin: 6px 0 12px;
+}
+.risk-bar-fill { height: 100%; border-radius: 6px; transition: width 0.4s; }
+
+.stat-box {
+  flex: 1;
+  text-align: center;
+  padding: 0.8rem;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+}
+.stat-num { font-size: 1.8rem; font-weight: 700; margin-bottom: 2px; }
+.stat-label { font-size: 0.75rem; color: var(--text-muted); }
+
+.pe-raw-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+.pe-raw-table td { padding: 5px 10px; border-bottom: 1px solid var(--border); }
+.pe-raw-table tr:last-child td { border-bottom: none; }
+.pe-raw-table .section-header td {
+  background: rgba(255,255,255,0.04);
+  font-weight: 700;
+  color: var(--accent);
+  font-size: 0.75rem;
+  letter-spacing: 0.5px;
+  padding: 4px 10px;
+}
+</style>
+
+<div style="max-width:820px;margin:0 auto;padding:1.5rem 1rem">
+
+  <!-- Back link -->
+  <a href="/result/{{ image.id }}"
+     style="display:inline-flex;align-items:center;gap:6px;color:var(--text-muted);
+            font-size:0.8rem;text-decoration:none;margin-bottom:1.2rem">
+    ← Back to Analysis
+  </a>
+
+  <!-- Page title -->
+  <div style="margin-bottom:1.5rem">
+    <div style="font-size:1.1rem;font-weight:700;color:var(--text-primary);margin-bottom:4px">
+      🔬 PhotoExaminer Investigative Analysis
+    </div>
+    <div style="font-size:0.8rem;color:var(--text-muted);font-family:var(--mono)">
+      {{ image.original_filename }}
+    </div>
+  </div>
+
+  {% if not image.pe_silent_ran %}
+  <!-- No PE data yet -->
+  <div class="inv-card">
+    <div class="inv-body" style="text-align:center;padding:2.5rem 1.5rem">
+      <div style="font-size:2rem;margin-bottom:1rem">⚠️</div>
+      <div style="font-weight:600;margin-bottom:0.5rem">PhotoExaminer data not yet imported</div>
+      <div style="color:var(--text-muted);font-size:0.85rem;margin-bottom:1.2rem">
+        You need to import the PE report first before running investigation analysis.
+      </div>
+      <a href="/result/{{ image.id }}" class="btn btn-primary">Go Import PE Report</a>
+    </div>
+  </div>
+
+  {% else %}
+
+  <!-- ══ RISK SUMMARY ══════════════════════════════════════════ -->
+  {% set risk_color = '#ef4444' if summary.risk_level == 'High' else ('#f59e0b' if summary.risk_level == 'Medium' else '#10b981') %}
+  {% set risk_pct   = [summary.risk_score, 100] | min %}
+
+  <div class="inv-card" style="margin-bottom:1.5rem;border-color:{{ risk_color }}40">
+    <div class="inv-header" style="background:{{ risk_color }}12">
+      <span style="font-size:1rem">📊</span>
+      Investigation Risk Summary
+      <span style="margin-left:auto;color:{{ risk_color }};font-size:0.95rem;font-weight:700">
+        {{ summary.risk_level }} Risk
+      </span>
+    </div>
+    <div class="inv-body">
+      <div class="risk-bar-track">
+        <div class="risk-bar-fill"
+             style="width:{{ risk_pct }}%;background:{{ risk_color }}"></div>
+      </div>
+
+      <div style="display:flex;gap:12px;flex-wrap:wrap">
+        <div class="stat-box" style="border-color:rgba(220,38,38,0.3)">
+          <div class="stat-num" style="color:#f87171">{{ summary.critical_count }}</div>
+          <div class="stat-label">Critical</div>
+        </div>
+        <div class="stat-box" style="border-color:rgba(245,158,11,0.3)">
+          <div class="stat-num" style="color:#fbbf24">{{ summary.warning_count }}</div>
+          <div class="stat-label">Warnings</div>
+        </div>
+        <div class="stat-box" style="border-color:rgba(59,130,246,0.3)">
+          <div class="stat-num" style="color:#60a5fa">{{ summary.info_count }}</div>
+          <div class="stat-label">Info</div>
+        </div>
+        <div class="stat-box">
+          <div class="stat-num" style="color:var(--text-primary)">{{ summary.total_findings }}</div>
+          <div class="stat-label">Total Findings</div>
+        </div>
+      </div>
+
+      <div style="margin-top:1rem;padding:0.85rem 1rem;background:rgba(255,255,255,0.04);
+                  border-radius:8px;font-size:0.82rem;color:var(--text-dim);line-height:1.7">
+        <b style="color:var(--text-primary)">Source:</b>
+        Data read directly from PhotoExaminer v1.5 report
+        ({{ tab_file.get('File Name', image.original_filename) }}).
+        All findings below are derived from PhotoExaminer's JPEG, JFIF, and File tab values.
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ FINDINGS ═════════════════════════════════════════════ -->
+  <div style="font-weight:600;font-size:0.82rem;color:var(--text-muted);
+              letter-spacing:0.5px;margin-bottom:0.75rem;text-transform:uppercase">
+    Investigative Findings
+  </div>
+
+  {% for f in findings %}
+  <div class="finding-row finding-row-{{ f.category }}">
+    <div class="finding-head">
+      {% if f.category == 'critical' %}
+        <span class="badge-critical">CRITICAL</span>
+      {% elif f.category == 'warning' %}
+        <span class="badge-warning">WARNING</span>
+      {% else %}
+        <span class="badge-info">INFO</span>
+      {% endif %}
+      <span style="font-size:0.86rem;font-weight:600;color:var(--text-primary)">
+        {{ f.title }}
+      </span>
+    </div>
+    <div class="finding-detail">
+      <span class="finding-field">{{ f.field }}</span>
+      <span class="finding-value">{{ f.value }}</span>
+      <br>{{ f.detail }}
+    </div>
+  </div>
+  {% else %}
+  <div style="text-align:center;padding:2rem;color:var(--text-muted);font-size:0.85rem">
+    No findings — import PE data first
+  </div>
+  {% endfor %}
+
+  <!-- ══ RAW PE DATA TABLE ══════════════════════════════════════ -->
+  <div style="margin-top:1.5rem;font-weight:600;font-size:0.82rem;color:var(--text-muted);
+              letter-spacing:0.5px;margin-bottom:0.75rem;text-transform:uppercase">
+    Raw PhotoExaminer Data
+  </div>
+  <div class="inv-card">
+    <div class="inv-body" style="padding:0">
+      <table class="pe-raw-table">
+        {% if tab_jpeg %}
+        <tr class="section-header"><td colspan="2">JPEG</td></tr>
+        {% for k, v in tab_jpeg.items() %}
+        <tr>
+          <td style="color:var(--text-dim);width:38%">{{ k }}</td>
+          <td style="color:var(--text-primary)">{{ v }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+        {% if tab_jfif %}
+        <tr class="section-header"><td colspan="2">JFIF</td></tr>
+        {% for k, v in tab_jfif.items() %}
+        <tr>
+          <td style="color:var(--text-dim);width:38%">{{ k }}</td>
+          <td style="color:var(--text-primary)">{{ v }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+        {% if tab_file %}
+        <tr class="section-header"><td colspan="2">File</td></tr>
+        {% for k, v in tab_file.items() %}
+        <tr>
+          <td style="color:var(--text-dim);width:38%">{{ k }}</td>
+          <td style="color:var(--text-primary);font-family:{% if 'Size' in k or 'Date' in k %}var(--mono){% endif %};font-size:0.78rem">{{ v }}</td>
+        </tr>
+        {% endfor %}
+        {% endif %}
+      </table>
+    </div>
+  </div>
+
+  <!-- Print/Export button -->
+  <div style="text-align:right;margin-top:1rem">
+    <button onclick="window.print()" class="btn btn-ghost" style="font-size:0.82rem">
+      🖨 Print / Export Investigation Report
+    </button>
+    <a href="/result/{{ image.id }}" class="btn btn-ghost" style="font-size:0.82rem;margin-left:8px">
+      ← Full Analysis
+    </a>
+  </div>
+
+  {% endif %}
+</div>
+{% endblock %}
